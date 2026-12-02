@@ -179,6 +179,10 @@ fi
 
 python3 tools/check_links.py public
 
+# Ahrefs URL defects: index.html or .html internal links, non-canonical
+# sitemap entries, hreflang or og:url off the canonical, dev-host URLs.
+python3 tools/check_seo.py public https://wiserone.com
+
 # Build caches must not be served to the public.
 rm -rf public/.ssg-cache public/.ssg-plugin-cache.json public/.meta
 
