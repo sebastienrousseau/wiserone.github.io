@@ -47,7 +47,7 @@ def load() -> list[dict]:
 
 
 def today() -> dt.date:
-    return dt.datetime.now(dt.timezone.utc).date()
+    return dt.datetime.now(dt.UTC).date()
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -61,15 +61,15 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"  today            {now.isoformat()}")
     print(f"  today's quote    {current['quote_text']}")
     print(f"  pool             {len(pool)} quotes")
-    print(f"  rotation         every {len(pool)} days "
-          f"(~{len(pool) / 30.4:.1f} months)")
-    print(f"  next repeat      "
-          f"{(now + dt.timedelta(days=len(pool))).isoformat()}")
+    print(f"  rotation         every {len(pool)} days (~{len(pool) / 30.4:.1f} months)")
+    print(f"  next repeat      {(now + dt.timedelta(days=len(pool))).isoformat()}")
 
     if len(pool) < args.min_pool:
-        print(f"\nERROR: pool is {len(pool)}, minimum {args.min_pool}. "
-              "A rotation this short is visible to a returning reader. "
-              "Add more with --add.")
+        print(
+            f"\nERROR: pool is {len(pool)}, minimum {args.min_pool}. "
+            "A rotation this short is visible to a returning reader. "
+            "Add more with --add."
+        )
         return 1
     return 0
 
@@ -85,15 +85,16 @@ def cmd_add(args: argparse.Namespace) -> int:
         print("ERROR: that quote already exists")
         return 1
 
-    pool.append({
-        "id": max((q["id"] for q in pool), default=-1) + 1,
-        "quote_text": text,
-        "author": AUTHOR,
-        "date_added": f"{today().isoformat()}T06:06:06Z",
-        "image_url": IMAGE,
-    })
-    POOL.write_text(json.dumps({"quotes": pool}, indent=2,
-                               ensure_ascii=False) + "\n")
+    pool.append(
+        {
+            "id": max((q["id"] for q in pool), default=-1) + 1,
+            "quote_text": text,
+            "author": AUTHOR,
+            "date_added": f"{today().isoformat()}T06:06:06Z",
+            "image_url": IMAGE,
+        }
+    )
+    POOL.write_text(json.dumps({"quotes": pool}, indent=2, ensure_ascii=False) + "\n")
     print(f"  pool is now {len(pool)}")
     print(f"  {text}")
     return 0
@@ -101,11 +102,16 @@ def cmd_add(args: argparse.Namespace) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true",
-                        help="report today's quote and pool depth")
+    parser.add_argument(
+        "--check", action="store_true", help="report today's quote and pool depth"
+    )
     parser.add_argument("--add", metavar="TEXT", help="append a quote")
-    parser.add_argument("--min-pool", type=int, default=120,
-                        help="fail --check below this pool size (default 120)")
+    parser.add_argument(
+        "--min-pool",
+        type=int,
+        default=120,
+        help="fail --check below this pool size (default 120)",
+    )
     args = parser.parse_args()
 
     if args.add:

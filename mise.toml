@@ -1,0 +1,5 @@
+# Tools for `make build` and `make lint`. CI installs the same ssg
+# release and checks its archive SHA-256 (.github/workflows/).
+[tools]
+"cargo:ssg" = "0.0.77"
+ruff = "0.17.6"

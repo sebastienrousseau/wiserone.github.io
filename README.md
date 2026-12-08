@@ -1,7 +1,7 @@
 # wiserone.com
 
 The public site for **The Wiser One** — a daily quote, published as a
-static site and served from GitHub Pages at
+static site and served from Cloudflare Workers static assets at
 [wiserone.com](https://wiserone.com).
 
 Built with [SSG](https://github.com/sebastienrousseau/static-site-generator).
@@ -14,8 +14,9 @@ _data/quotes/*.json   the quotes — the source of truth for all content
 _layouts/             page templates, CSS and JS
 _posts/               generated markdown — do not edit by hand
 tools/build_posts.py  regenerates _posts/ from _data/quotes/
-tools/unescape_content.py  post-build fixup, see below
-build.sh              the whole build
+build.sh              the content build (corpus gates, ssg, post-processing)
+Makefile              make build / make lint / make theme-sync
+wrangler.jsonc        the Workers that serve public/
 public/               build output, gitignored
 ```
 
@@ -26,11 +27,22 @@ build.
 ## Building
 
 ```sh
-cargo binstall ssg     # or: cargo install ssg
-./build.sh
+mise install   # ssg 0.0.77 and ruff, pinned in mise.toml
+make build     # build.sh, prune, ssg audit, output checks
+make lint      # ruff check and format, complexity baseline
 ```
 
-Output lands in `public/`. Serve it with any static file server.
+Output lands in `public/`. `make serve` serves it on
+http://127.0.0.1:8000.
+
+The layouts in `_layouts/` come from the `almanac` theme in
+[ssg-themes](https://github.com/sebastienrousseau/ssg-themes.github.io);
+CI fails when they differ from the theme at its pinned commit
+(`THEME_SHA` in `.github/workflows/quality-gate.yml`). Change the
+theme first, then `make theme-sync THEME_DIR=<checkout>/themes/almanac`.
+The theme is anonymous: the site name, icons, links, colours and each
+quote's photograph are front matter, written into every page by
+`tools/build_posts.py` from `_data/site.json` (`brand`).
 
 ## The daily quote
 
@@ -41,27 +53,16 @@ anyone editing content. The workflow therefore runs on a daily schedule
 as well as on push — without that, the front page would freeze on
 whatever day the last push happened.
 
-## Why there is a post-build fixup
-
-`tools/unescape_content.py` exists because ssg renders markdown to HTML
-correctly and then escapes the result when it substitutes `{{content}}`,
-so a page would show literal `&lt;blockquote&gt;` text.
-
-It only rewrites the block inside `<main>`. The same content is also
-interpolated into `meta[name=twitter:description]` and the JSON-LD
-block, where it is correctly escaped and must stay that way: unescaping
-it there yields a `content="<div lang="en">…"` attribute that ends at
-the first inner quote, and JSON-LD that no longer parses.
-
 ## Deployment
 
-`.github/workflows/build.yml` builds and publishes `public/` to the
-`gh-pages` branch. The deploy is guarded — it refuses to publish if
-`index.html`, `archive.html` or `CNAME` are missing, if fewer than 60
-pages were produced, or if the front page has no rendered quote. Since
-the branch is force-orphaned there is no previous commit to fall back
-to, so a bad build must not reach it.
+`.github/workflows/deploy-cloudflare.yml` runs `make build` and deploys
+`public/` with Wrangler: a dry run on pull requests, the
+`wiserone-preview` Worker on workers.dev for `feat/**` pushes, and the
+`wiserone` Worker on the `wiserone.com/*` route from `main` and every
+day at 00:00 UTC. The build refuses to deploy a tree whose front page
+is not dated today, that has fewer than 60 pages, an empty sitemap or
+search index, or an image loaded from outside cloudcdn.pro
+(`tools/verify_output.py`). A missing page answers 404 with the site's
+own page; `worker/notFound.js` makes `/404` answer 404 too.
 
-`CNAME` is committed at the repository root and copied into `public/` on
-every build. It has to be republished each time, or the force-orphan
-would drop it and the custom domain would be lost.
+`docs/WEBSITE-RUNBOOK.md` records the hosting, zone and SEO checks.

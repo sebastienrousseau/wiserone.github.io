@@ -19,45 +19,34 @@ elsewhere; `/q/` goes to the archive, which lists every quote.
 
 These pages are named `*.html` at the root and `q/index.html`, so they
 never declare themselves canonical and the sitemap leaves them out.
+
+The dated pages are also listed in `_redirects`, which Cloudflare
+Workers static assets answers with a real 301 before it looks for a
+file. Without it the host's html_handling sends `/2024_01_01.html` to
+`/2024_01_01` with a 307, and the zone's trailing-slash rule would then
+send that to `/2024_01_01/`, which the host sends back: a loop. The
+stub pages stay as the fallback for any other static host.
 """
 
 from __future__ import annotations
 
 import datetime as dt
-import html
 import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from build_posts import (  # noqa: E402
-    BASE, LEGACY, SITE, assign_slugs, daterange, for_date, load_pool)
-
-PAGE = """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moved — {title}</title>
-<meta http-equiv="refresh" content="0; url={target}">
-<link rel="canonical" href="{target}">
-<style>
-:root {{ color-scheme: light dark; }}
-body {{ font: 1rem/1.6 system-ui, sans-serif; margin: 0; padding: 3rem 1.5rem;
-        max-width: 34rem; background: #111; color: #f2f2f2; }}
-a {{ color: #9cc3ff; }}
-</style>
-</head>
-<body>
-<h1>This page has moved</h1>
-<p>You are being sent to <a href="{target}">{label}</a>.</p>
-</body>
-</html>
-"""
+from build_posts import BASE, LEGACY, SITE, assign_slugs, daterange, for_date, load_pool
+from moved_page import render, write_css
 
 
 def page(target: str, label: str) -> str:
-    return PAGE.format(title=html.escape(SITE["title"]), target=target,
-                       label=html.escape(label))
+    return render(
+        title=SITE["title"],
+        heading="This page has moved",
+        lead="You are being sent to",
+        target=target,
+        label=label,
+    )
 
 
 def legacy_dates() -> list[dt.date]:
@@ -68,27 +57,34 @@ def legacy_dates() -> list[dt.date]:
 
 def main() -> int:
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "public")
+    write_css(out)
     pool = load_pool()
     assign_slugs(pool)
 
     written = 0
+    redirects = []
     for d in legacy_dates():
         name = out / f"{d.strftime('%Y_%m_%d')}.html"
         # A real page at that address would win; none exists today.
         if name.exists():
             continue
         q = for_date(pool, d)
-        name.write_text(page(f"{BASE}/q/{q['slug']}/",
-                             d.strftime("%-d %B %Y")), encoding="utf-8")
+        name.write_text(
+            page(f"{BASE}/q/{q['slug']}/", d.strftime("%-d %B %Y")), encoding="utf-8"
+        )
+        redirects.append(f"/{name.name} /q/{q['slug']}/ 301")
         written += 1
+    (out / "_redirects").write_text("\n".join(redirects) + "\n", encoding="utf-8")
 
     q_index = out / "q" / "index.html"
     if not q_index.exists():
         q_index.parent.mkdir(parents=True, exist_ok=True)
-        q_index.write_text(page(f"{BASE}/archive/", "the archive"),
-                           encoding="utf-8")
+        q_index.write_text(page(f"{BASE}/archive/", "the archive"), encoding="utf-8")
 
-    print(f"legacy redirects: {written} dated /YYYY_MM_DD.html, /q/ → /archive/")
+    print(
+        f"legacy redirects: {written} dated /YYYY_MM_DD.html (also in _redirects), "
+        "/q/ → /archive/"
+    )
     return 0
 
 

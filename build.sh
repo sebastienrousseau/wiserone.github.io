@@ -43,9 +43,6 @@ python3 tools/contrast.py
 # Compile with ssg.
 ssg build -f=config.toml -c=_posts -t=_layouts -o=public
 
-# ssg escapes the rendered body when substituting {{content}}; restore it.
-python3 tools/unescape_content.py public
-
 # ssg emits <name>/index.html; publish <name>.html alongside it so both
 # /archive and /archive.html resolve.
 find public -mindepth 2 -type f -name 'index.html' | while read -r page; do
@@ -59,15 +56,8 @@ done
 for asset in styles.css main.js theme-init.js; do
   [ -f "_layouts/${asset}" ] && cp -f "_layouts/${asset}" "public/${asset}"
 done
-if [ -f favicon.ico ]; then cp -f favicon.ico public/favicon.ico; fi
 if [ -d assets ]; then mkdir -p public/assets && cp -R assets/. public/assets/; fi
 
-
-# Lift each quote's banner into a full-screen background.
-python3 tools/fullscreen_bg.py public
-
-# Put the search trigger in the nav so it aligns with the links.
-python3 tools/relocate_search.py public
 
 # The injected search widget ships a docs-oriented placeholder.
 find public -name '*.html' -exec \
@@ -179,14 +169,18 @@ fi
 
 python3 tools/check_links.py public
 
+# Ahrefs URL defects: index.html or .html internal links, non-canonical
+# sitemap entries, hreflang or og:url off the canonical, dev-host URLs.
+python3 tools/check_seo.py public https://wiserone.com
+
 # Build caches must not be served to the public.
 rm -rf public/.ssg-cache public/.ssg-plugin-cache.json public/.meta
 
 python3 tools/minify_css.py public/styles.css
 
-# The custom domain must be republished on every deploy: the gh-pages
-# branch is force-orphaned, so an un-copied CNAME would be dropped and
-# the domain setting lost.
-if [ -f CNAME ]; then cp -f CNAME public/CNAME; fi
+# RFC 9116 metadata at both paths; ssg writes an empty root copy.
+mkdir -p public/.well-known
+cp -f security.txt public/security.txt
+cp -f security.txt public/.well-known/security.txt
 
 echo "Built $(find public -name '*.html' | wc -l | tr -d ' ') pages into public/"

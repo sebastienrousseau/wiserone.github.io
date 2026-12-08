@@ -39,124 +39,177 @@ import pathlib
 import re
 import statistics
 import sys
-from collections import Counter, defaultdict
+from collections import defaultdict
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
+
+def _words(text: str) -> set[str]:
+    """The whitespace-separated words of `text`, as a set."""
+    return set(text.split())
+
+
 TOPICS = {
-    "innovation": {"band": (6, 14), "target": 8.5,
-        "lexicon": {"idea", "ideas", "design", "simple", "simplicity", "build",
-                    "built", "make", "makes", "product", "products", "better",
-                    "different", "new", "craft", "quality", "detail", "taste",
-                    "invent", "innovation", "ship", "shipped"}},
-    "life": {"band": (15, 35), "target": 9.8,
-        "lexicon": {"life", "time", "die", "died", "death", "dead", "dying",
-                    "heart", "love", "fear", "courage", "years", "year",
-                    "day", "days", "live", "living", "yourself", "worry",
-                    "worried", "pride", "regret", "beginner", "learn",
-                    "learning", "curious", "curiosity", "intuition", "gut"}},
-    "business": {"band": (20, 50), "target": 7.9,
-        "lexicon": {"company", "team", "people", "hire", "hired", "customer",
-                    "customers", "money", "market", "job", "work", "boss",
-                    "manage", "managers", "employees", "business", "startup"}},
+    "innovation": {
+        "band": (6, 14),
+        "target": 8.5,
+        "lexicon": _words(
+            """
+            idea ideas design simple simplicity build built make makes product
+            products better different new craft quality detail taste invent
+            innovation ship shipped
+            """
+        ),
+    },
+    "life": {
+        "band": (15, 35),
+        "target": 9.8,
+        "lexicon": _words(
+            """
+            life time die died death dead dying heart love fear courage years
+            year day days live living yourself worry worried pride regret
+            beginner learn learning curious curiosity intuition gut
+            """
+        ),
+    },
+    "business": {
+        "band": (20, 50),
+        "target": 7.9,
+        "lexicon": _words(
+            """
+            company team people hire hired customer customers money market job
+            work boss manage managers employees business startup
+            """
+        ),
+    },
 }
 
 # ---------------------------------------------------------------- signals
 
 CONTRACTIONS = re.compile(
-    r"\b\w+'(?:t|s|re|ve|ll|d|m)\b|\bcan't\b|\bdon't\b|\bwon't\b", re.I)
+    r"\b\w+'(?:t|s|re|ve|ll|d|m)\b|\bcan't\b|\bdon't\b|\bwon't\b", re.IGNORECASE
+)
 
 # The thousand-odd words that carry ordinary speech. A line built from
 # these sounds spoken; a line that reaches past them sounds written.
-PLAIN = {
-    "a","about","after","again","all","almost","already","also","always","am",
-    "an","and","another","any","anyone","anything","are","around","as","ask",
-    "asked","asking","at","away","back","bad","be","because","been","before",
-    "begin","being","best","better","big","both","but","buy","by","call",
-    "called","came","can","cannot","care","change","choose","come","could",
-    "day","days","did","different","do","does","doing","done","down","each",
-    "early","end","enough","even","ever","every","everything","far","fast",
-    "few","find","first","for","found","from","get","gets","getting","give",
-    "go","going","gone","good","got","great","had","half","hard","has","have",
-    "he","hear","help","her","here","him","his","hold","home","hour","hours",
-    "how","i","if","in","into","is","it","its","just","keep","kind","知","know",
-    "last","late","later","learn","leave","left","less","let","life","like",
-    "little","live","long","look","looking","lose","lot","made","make","makes",
-    "making","man","many","matter","may","me","mean","might","mind","money",
-    "more","most","much","must","my","never","new","next","no","nobody","not",
-    "nothing","now","of","off","often","old","on","once","one","only","or",
-    "other","our","out","over","own","part","people","person","put","real",
-    "really","right","room","said","same","say","see","seen","set","she",
-    "should","show","side","small","so","some","someone","something","soon",
-    "start","started","still","stop","such","sure","take","talk","tell","than",
-    "that","the","their","them","then","there","these","they","thing","things",
-    "think","this","those","though","thought","time","times","to","today",
-    "together","too","took","turn","two","under","until","up","us","use","used",
-    "very","want","wanted","was","way","we","week","well","went","were","what",
-    "when","where","which","while","who","whole","why","will","with","without",
-    "work","worked","working","world","would","year","years","yes","yet","you",
-    "your","yourself",
-}
+PLAIN = _words(
+    """
+    a about after again all almost already also always am an and another any
+    anyone anything are around as ask asked asking at away back bad be because
+    been before begin being best better big both but buy by call called came can
+    cannot care change choose come could day days did different do does doing
+    done down each early end enough even ever every everything far fast few find
+    first for found from get gets getting give go going gone good got great had
+    half hard has have he hear help her here him his hold home hour hours how i
+    if in into is it its just keep kind 知 know last late later learn leave left
+    less let life like little live long look looking lose lot made make makes
+    making man many matter may me mean might mind money more most much must my
+    never new next no nobody not nothing now of off often old on once one only
+    or other our out over own part people person put real really right room said
+    same say see seen set she should show side small so some someone something
+    soon start started still stop such sure take talk tell than that the their
+    them then there these they thing things think this those though thought time
+    times to today together too took turn two under until up us use used very
+    want wanted was way we week well went were what when where which while who
+    whole why will with without work worked working world would year years yes
+    yet you your yourself
+    """
+)
 
 # Verbs and nouns that mark writing rather than speech.
-LITERARY = {
-    "gathers","gather","beckons","outlasts","outlast","endures","endure",
-    "abides","dwells","lingers","laments","yearns","aspires","transcends",
-    "illuminates","kindles","forges","tempers","hews","carves","adorns",
-    "bestows","imparts","engenders","begets","wanes","waxes","ebbs",
-    "whispers","murmurs","echoes","resonates","permeates","suffuses",
-    "myriad","manifold","sublime","ephemeral","eternal","infinite","profound",
-    "profundity","essence","virtue","folly","yonder","thence","whence",
-    "hitherto","henceforth","therein","wherein","albeit","whilst","amongst",
-    "unto","doth","seldom","oft","ere","betwixt",
-}
+LITERARY = _words(
+    """
+    gathers gather beckons outlasts outlast endures endure abides dwells lingers
+    laments yearns aspires transcends illuminates kindles forges tempers hews
+    carves adorns bestows imparts engenders begets wanes waxes ebbs whispers
+    murmurs echoes resonates permeates suffuses myriad manifold sublime
+    ephemeral eternal infinite profound profundity essence virtue folly yonder
+    thence whence hitherto henceforth therein wherein albeit whilst amongst unto
+    doth seldom oft ere betwixt
+    """
+)
 
 # Forward motion. He points at what you do next, not what was lost.
-FORWARD = {
-    "will","going","next","now","today","tomorrow","ahead","forward","start",
-    "starting","begin","beginning","become","becomes","get","getting","make",
-    "making","build","building","go","take","move","moving","keep","change",
-    "learn","learning","try","do","ship","choose","find","reach","grow",
-}
+FORWARD = _words(
+    """
+    will going next now today tomorrow ahead forward start starting begin
+    beginning become becomes get getting make making build building go take move
+    moving keep change learn learning try do ship choose find reach grow
+    """
+)
 
 BACKWARD = {
-    "regret","regrets","regretted","missed","lost","wasted","should've",
-    "shouldve","mourn","mourning","nostalgia","yesterday","once","former",
-    "past","gone","never opened","too late","if only",
+    "regret",
+    "regrets",
+    "regretted",
+    "missed",
+    "lost",
+    "wasted",
+    "should've",
+    "shouldve",
+    "mourn",
+    "mourning",
+    "nostalgia",
+    "yesterday",
+    "once",
+    "former",
+    "past",
+    "gone",
+    "never opened",
+    "too late",
+    "if only",
 }
 
 # Mortality used to clear fear and pride, which is his actual move.
-MORTALITY = {"die","died","death","dead","dying","mortal","grave","buried",
-             "alive","short","limited","finite","end","ends","ending","time"}
-CLEARING = {"fear","pride","worry","worries","embarrassment","expectation",
-            "expectations","opinion","opinions","failure","shame","ego"}
+MORTALITY = _words(
+    """
+    die died death dead dying mortal grave buried alive short limited finite end
+    ends ending time
+    """
+)
+CLEARING = _words(
+    """
+    fear pride worry worries embarrassment expectation expectations opinion
+    opinions failure shame ego
+    """
+)
 
 BINARY = [
-    r"\byou can'?t\b[^.]*\byou can only\b", r"\bnot\b[^.]*\bbut\b",
-    r"\binstead of\b", r"\brather than\b", r"\beither\b[^.]*\bor\b",
-    r"\bthe (?:only|best) way\b", r"\bmore\b[^.]*\bthan\b",
-    r"\bit'?s not\b[^.]*\bit'?s\b", r"\bdon'?t\b[^.]*\bdo\b",
-    r"\bstop\b[^.]*\bstart\b", r"\bless\b[^.]*\bmore\b",
+    r"\byou can'?t\b[^.]*\byou can only\b",
+    r"\bnot\b[^.]*\bbut\b",
+    r"\binstead of\b",
+    r"\brather than\b",
+    r"\beither\b[^.]*\bor\b",
+    r"\bthe (?:only|best) way\b",
+    r"\bmore\b[^.]*\bthan\b",
+    r"\bit'?s not\b[^.]*\bit'?s\b",
+    r"\bdon'?t\b[^.]*\bdo\b",
+    r"\bstop\b[^.]*\bstart\b",
+    r"\bless\b[^.]*\bmore\b",
 ]
 
 PASSIVE = re.compile(
-    r"\b(?:is|are|was|were|been|being|be)\s+\w+(?:ed|en)\b(?:\s+by\b)?", re.I)
+    r"\b(?:is|are|was|were|been|being|be)\s+\w+(?:ed|en)\b(?:\s+by\b)?", re.IGNORECASE
+)
 
-JARGON = {"software","hardware","api","sdk","database","server","cloud",
-          "codebase","deploy","backend","frontend","kpi","roi","agile",
-          "sprint","stakeholder","synergy","leverage","paradigm","backlog"}
+JARGON = _words(
+    """
+    software hardware api sdk database server cloud codebase deploy backend
+    frontend kpi roi agile sprint stakeholder synergy leverage paradigm backlog
+    """
+)
 
 WEIGHTS = {
-    "colloquial":   2.0,   # contractions and common words — the core signal
-    "plain_words":  2.0,   # absence of literary vocabulary
-    "direct":       1.2,   # second person, plainly used
-    "active":       1.2,   # active voice
-    "forward":      1.8,   # points at what you do next
-    "declarative":  1.0,   # statements, short sentences
-    "binary":       1.3,   # plain either/or framing
-    "universal":    1.0,   # no jargon
-    "length_fit":   1.0,   # inside the topic's band
-    "stakes":       0.5,   # mortality used to clear fear (bonus, not required)
+    "colloquial": 2.0,  # contractions and common words — the core signal
+    "plain_words": 2.0,  # absence of literary vocabulary
+    "direct": 1.2,  # second person, plainly used
+    "active": 1.2,  # active voice
+    "forward": 1.8,  # points at what you do next
+    "declarative": 1.0,  # statements, short sentences
+    "binary": 1.3,  # plain either/or framing
+    "universal": 1.0,  # no jargon
+    "length_fit": 1.0,  # inside the topic's band
+    "stakes": 0.5,  # mortality used to clear fear (bonus, not required)
 }
 
 
@@ -164,14 +217,18 @@ def words(text: str) -> list[str]:
     return re.findall(r"[a-z']+", text.lower())
 
 
-UBIQUITOUS = {"you", "your", "yours", "yourself", "we", "our", "us", "thing",
-              "things", "way", "people"}
+UBIQUITOUS = _words(
+    """
+    you your yours yourself we our us thing things way people
+    """
+)
 
 
 def classify(text: str) -> str:
     w = set(words(text)) - UBIQUITOUS
-    scores = {n: len(w & s["lexicon"]) / (len(w) ** 0.5 or 1)
-              for n, s in TOPICS.items()}
+    scores = {
+        n: len(w & s["lexicon"]) / (len(w) ** 0.5 or 1) for n, s in TOPICS.items()
+    }
     best = max(scores, key=lambda k: scores[k])
     if scores[best] > 0:
         return best
@@ -190,26 +247,35 @@ def score_one(text: str) -> tuple[float, str, dict[str, float]]:
     # colloquial: contractions plus a high share of everyday words
     contractions = len(CONTRACTIONS.findall(text))
     plain_share = sum(1 for x in w if x in PLAIN) / max(1, n)
-    p["colloquial"] = min(1.0, (0.6 if contractions else 0.0)
-                          + max(0.0, (plain_share - 0.55) / 0.30))
+    p["colloquial"] = min(
+        1.0, (0.6 if contractions else 0.0) + max(0.0, (plain_share - 0.55) / 0.30)
+    )
 
     # plain words: literary vocabulary is disqualifying, not merely costly
     literary = sum(1 for x in w if x in LITERARY)
     p["plain_words"] = 0.0 if literary else 1.0
 
-    p["direct"] = 1.0 if {"you", "your", "yourself", "you're", "you'll",
-                          "you've", "you'd"} & set(w) else 0.3
+    p["direct"] = (
+        1.0
+        if {"you", "your", "yourself", "you're", "you'll", "you've", "you'd"} & set(w)
+        else 0.3
+    )
 
     passives = len(PASSIVE.findall(text))
     p["active"] = 1.0 if passives == 0 else max(0.0, 1 - passives * 0.5)
 
     fwd = len(set(w) & FORWARD)
-    back = len(set(w) & BACKWARD) + (1 if any(b in text.lower() for b in
-                                              ("never opened", "if only", "too late")) else 0)
+    back = len(set(w) & BACKWARD) + (
+        1
+        if any(b in text.lower() for b in ("never opened", "if only", "too late"))
+        else 0
+    )
     p["forward"] = max(0.0, min(1.0, 0.35 + 0.35 * fwd - 0.55 * back))
 
     avg_sentence = n / max(1, len(sentences))
-    p["declarative"] = 1.0 if avg_sentence <= 16 else max(0.0, 1 - (avg_sentence - 16) / 12)
+    p["declarative"] = (
+        1.0 if avg_sentence <= 16 else max(0.0, 1 - (avg_sentence - 16) / 12)
+    )
 
     p["binary"] = 1.0 if any(re.search(b, text.lower()) for b in BINARY) else 0.45
 
@@ -245,9 +311,15 @@ def main() -> int:
     args = ap.parse_args()
 
     quotes = load()
-    rows = [{"date": q["date_added"][:10], "text": q["quote_text"],
-             **dict(zip(("score", "topic", "parts"), score_one(q["quote_text"]))),
-             "words": len(words(q["quote_text"]))} for q in quotes]
+    rows = [
+        {
+            "date": q["date_added"][:10],
+            "text": q["quote_text"],
+            **dict(zip(("score", "topic", "parts"), score_one(q["quote_text"]))),
+            "words": len(words(q["quote_text"])),
+        }
+        for q in quotes
+    ]
 
     overall = [r["score"] for r in rows]
     by_topic: dict[str, list[float]] = defaultdict(list)
@@ -264,16 +336,20 @@ def main() -> int:
         v = by_topic.get(name, [])
         if v:
             wc = statistics.mean(r["words"] for r in rows if r["topic"] == name)
-            print(f"  {name:<12}{len(v):>6}{statistics.mean(v):>8.2f}"
-                  f"{TOPICS[name]['target']:>8.1f}{wc:>8.1f}")
+            print(
+                f"  {name:<12}{len(v):>6}{statistics.mean(v):>8.2f}"
+                f"{TOPICS[name]['target']:>8.1f}{wc:>8.1f}"
+            )
 
     print("\n  component means (0-1, weight in brackets)")
-    for k in WEIGHTS:
-        print(f"    {k:<13} {statistics.mean(r['parts'][k] for r in rows):.2f}   [{WEIGHTS[k]}]")
+    for k, weight in WEIGHTS.items():
+        print(
+            f"    {k:<13} {statistics.mean(r['parts'][k] for r in rows):.2f}   [{weight}]"
+        )
 
     if args.worst:
         print(f"\n  {args.worst} lowest-scoring")
-        for r in sorted(rows, key=lambda r: r["score"])[:args.worst]:
+        for r in sorted(rows, key=lambda r: r["score"])[: args.worst]:
             print(f"    {r['score']:>5}  {r['text'][:66]}")
 
     if args.json:
@@ -293,6 +369,7 @@ def main() -> int:
             failed = True
     if args.min_today:
         import datetime as _dt
+
         # Dates no longer own quotes: build_posts maps a date onto the
         # pool by ordinal % len(pool). Look today up the same way, or
         # this gate fails every day the pool happens not to contain a
@@ -304,7 +381,7 @@ def main() -> int:
         sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
         from build_posts import for_date, load_pool
 
-        today_d = _dt.datetime.now(_dt.timezone.utc).date()
+        today_d = _dt.datetime.now(_dt.UTC).date()
         today = today_d.isoformat()
         chosen = for_date(load_pool(), today_d)
         mine = [r for r in rows if r["text"] == chosen["quote_text"]]
@@ -312,7 +389,9 @@ def main() -> int:
             print(f"\nERROR: no quote dated {today}")
             failed = True
         elif mine[0]["score"] < args.min_today:
-            print(f"\nERROR: today's quote scores {mine[0]['score']}, floor {args.min_today}")
+            print(
+                f"\nERROR: today's quote scores {mine[0]['score']}, floor {args.min_today}"
+            )
             failed = True
         else:
             print(f"\n  today's quote scores {mine[0]['score']}")

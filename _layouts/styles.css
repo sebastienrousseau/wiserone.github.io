@@ -1,399 +1,573 @@
-/* ------------------------------------------------------------------
-   The Wiser One — a quiet, typographic layout.
+/*!
+ * Almanac: site stylesheet. SPDX-License-Identifier: MIT
+ *
+ * A quiet, typographic archive of daily entries: one entry a day, set
+ * large in a serif on an opaque paper card over a full-screen photograph,
+ * with an archive and prose pages on plain paper. One stylesheet, no
+ * framework.
+ *
+ * Colours are the gallery's design tokens, declared for light, for a
+ * dark operating system (unless the visitor chose light) and for an
+ * explicit dark choice, then restated in Display P3 for wide-gamut
+ * screens. scripts/contrast.py holds every pair to WCAG AAA (text 7:1,
+ * non-text 3:1).
+ *
+ * Text never sits on the photograph. The header, the entry card and the
+ * footer are opaque, so every run of text has a known, flat ground.
+ */
 
-   Selectors target the markup ssg actually produces from markdown, not
-   hand-authored classes: the body arrives as
-   <div lang><p>date</p><blockquote><p>quote</p><p>— author</p></blockquote>
-   so styling hangs off structure. An earlier version styled .quote /
-   .stamp / .attribution, which stopped existing the moment content
-   generation moved from raw HTML to markdown, leaving every quote as
-   unstyled body text.
-   ------------------------------------------------------------------ */
+/* Light: the default, and what an unstamped light-preferring viewer
+   sees. */
+:root,
+:root[data-theme="light"] {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --surface-soft: #f3f0ea;
 
-:root {
-  --paper:      #fbfaf7;
-  --ink:        #16161a;
-  --ink-muted:  #414141;  /* 9.78:1 on paper, 7.09:1 worst-case over the scrim */
-  --rule:       rgba(22, 22, 26, 0.10);
-  --measure:    40rem;
-  --pad:        clamp(1.5rem, 5vw, 5rem);
+  --ink: #16161a;
+  --ink-soft: #414141;
+  --ink-muted: #414141;
+
+  --accent: #5b3413;
+  --accent-hover: #3d220b;
+  --accent-ink: #ffffff;
+  --accent-soft: #f1e8dc;
+  --on-accent-soft: #3d220b;
+
+  --line: #77736b;
+  --focus: #5b3413;
+
+  color-scheme: light;
+
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: ui-serif, "Iowan Old Style", Georgia, serif;
+  --measure: 40rem;
+  --pad: clamp(1.25rem, 5vw, 5rem);
 }
+
+/* Dark: redefine colour tokens only. Guarded so an explicit light
+   choice still wins on a dark operating system. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper:     #0d0d0f;
-    --ink:       #ece9e3;
-    --ink-muted: #bcbcbc;  /* 10.22:1 on paper, 7.03:1 worst-case over the scrim */
-    --rule:      rgba(236, 233, 227, 0.12);
+    --bg: #0d0d0f;
+    --surface: #17171a;
+    --surface-soft: #1f1f23;
+
+    --ink: #ece9e3;
+    --ink-soft: #bcbcbc;
+    --ink-muted: #bcbcbc;
+
+    --accent: #e6c7a3;
+    --accent-hover: #f5e3cc;
+    --accent-ink: #0d0d0f;
+    --accent-soft: #2e2418;
+    --on-accent-soft: #f5e3cc;
+
+    --line: #8a8680;
+    --focus: #e6c7a3;
+
+    color-scheme: dark;
   }
 }
+
 :root[data-theme="dark"] {
-  --paper:     #0d0d0f;
-  --ink:       #ece9e3;
-  --ink-muted: #bcbcbc;  /* 10.22:1 on paper, 7.03:1 worst-case over the scrim */
-  --rule:      rgba(236, 233, 227, 0.12);
+  --bg: #0d0d0f;
+  --surface: #17171a;
+  --surface-soft: #1f1f23;
+
+  --ink: #ece9e3;
+  --ink-soft: #bcbcbc;
+  --ink-muted: #bcbcbc;
+
+  --accent: #e6c7a3;
+  --accent-hover: #f5e3cc;
+  --accent-ink: #0d0d0f;
+  --accent-soft: #2e2418;
+  --on-accent-soft: #f5e3cc;
+
+  --line: #8a8680;
+  --focus: #e6c7a3;
+
+  color-scheme: dark;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-
-/* ---------------------- full-screen banner ----------------------
-   Each quote page sets --page-bg to its banner (tools/fullscreen_bg.py
-   lifts it out of the article). The image is painted across the whole
-   viewport and stays put while the page scrolls.
-
-   The scrim is not decoration. Text over an arbitrary photograph has no
-   guaranteed contrast, so a fixed-opacity wash gives the text a known
-   background: at 0.86 the worst case — a pure black pixel under the
-   light scrim, pure white under the dark one — still measures 7.09:1
-   and 7.03:1 for muted text, and better for body text. Lower the alpha
-   and AAA no longer holds; tools/contrast.py checks this rather than
-   trusting it.
-
-   background-attachment is dropped on touch devices, where fixed
-   backgrounds are janky or ignored, and under reduced-motion.        */
-
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
-body::before {
-  z-index: -2;
-  background-image: var(--page-bg, none);
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Full-screen photograph -------------------------------------------------
+   A page whose front matter names a `banner` gets the class has-backdrop,
+   and partials/backdrop.html sets the image on the stage that fills the
+   space between the top bar and the footer. It is decoration, painted by
+   CSS rather than an <img>: it carries no meaning, and no text is ever
+   laid on it. */
+.has-backdrop .stage {
+  background-color: var(--surface-soft);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
 }
-body::after {
-  z-index: -1;
-  background: var(--paper);
-  opacity: 0.86;
-}
-/* No banner on this page: skip the wash so the paper stays true. */
-body:not([style*="--page-bg"])::after { opacity: 1; }
 
-@media (hover: none) {
-  body::before { background-attachment: scroll; }
-}
-@media (prefers-reduced-motion: reduce) {
-  body::before { background-attachment: scroll; }
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
 }
 
-html { -webkit-text-size-adjust: 100%; }
-
-body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 16px;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+a:hover {
+  color: var(--accent-hover);
 }
 
-/* ssg injects a search widget with its own stylesheet, linked from
-   inside <body> — so it lands after this file in the cascade and wins
-   ties on equal specificity. These overrides are prefixed with `body`
-   to outrank it without reaching for !important. */
-body #ssg-search-btn {
-  /* Relocated into the nav at build time, so it shares the row's
-     baseline instead of being fixed-positioned near it. Guessing a
-     `top` value could never line up reliably across viewports. */
-  position: static;
-  min-height: 0;
-  padding: 0;
-  gap: 0.5rem;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  color: var(--ink-muted);
-  font-family: inherit;
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  transition: color 160ms ease;
-}
-body #ssg-search-btn:hover { color: var(--ink); }
-body #ssg-search-btn svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-}
-body #ssg-search-btn kbd {
-  background: none;
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  padding: 0.1rem 0.3rem;
-  font: inherit;
-  font-size: 0.625rem;
-  color: var(--ink-muted);
-}
-body #ssg-search-overlay { background: rgba(13, 13, 15, 0.55); }
-body #ssg-search-box {
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
-  font-family: inherit;
-}
-body #ssg-search-input {
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 1rem;
-}
-body #ssg-search-input::placeholder { color: var(--ink-muted); }
-body #ssg-search-header svg { stroke: var(--ink-muted); fill: none; }
-body .ssg-search-footer,
-body .ssg-search-footer kbd {
-  color: var(--ink-muted);
-  background: none;
-  font-family: inherit;
-  font-size: 0.75rem;
-}
-
-a { color: inherit; text-decoration: none; }
-a:focus-visible,
-button:focus-visible {
-  outline: 1px solid var(--ink);
+:focus-visible {
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
 .skip-link {
   position: absolute;
-  left: -9999px;
-  top: 0;
-  background: var(--ink);
-  color: var(--paper);
-  padding: 0.75rem 1rem;
+  left: 1rem;
+  top: -4rem;
   z-index: 20;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  color: var(--accent);
+  border: 2px solid var(--focus);
 }
-.skip-link:focus { left: 0; }
 
-/* ---------------------------- header ---------------------------- */
+.skip-link:focus {
+  top: 1rem;
+}
 
-.site-header { padding-block: clamp(1.75rem, 4vh, 2.75rem); }
+/* Header ------------------------------------------------------------------ */
+
+.site-header {
+  background: var(--bg);
+}
 
 .header-inner {
   display: flex;
-  /* Centre, not baseline: the search trigger contains an SVG and a kbd,
-     so its baseline sits differently from a plain text link. Equal
-     min-height boxes centred against each other line up regardless. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 2rem;
-  padding-inline: var(--pad);
-  /* No wrapping: the theme control used to drop onto its own line
-     under the links, which is what made the header look broken. */
-  flex-wrap: nowrap;
+  gap: 0.25rem 1.5rem;
+  padding: clamp(0.75rem, 2.5vh, 1.5rem) var(--pad);
 }
 
 .brand {
-  font-size: 0.8125rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  font-weight: 500;
-  white-space: nowrap;
+  text-decoration: none;
+}
+
+.brand:hover {
+  color: var(--ink);
+  text-decoration: underline;
 }
 
 .site-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: clamp(1.25rem, 3vw, 2.5rem);
+  gap: 0.25rem 0.5rem;
 }
 
 .nav-menu {
   display: flex;
-  align-items: center;
-  gap: clamp(1.25rem, 3vw, 2.5rem);
-  list-style: none;
+  flex-wrap: wrap;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
-}
-
-.nav-link,
-.theme-toggle,
-body #ssg-search-btn {
-  /* One box for every header control: 44px is comfortably past the
-     24x24 minimum in WCAG 2.2 AA 2.5.8, and centring equal boxes is
-     what actually keeps the row aligned. */
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
+  list-style: none;
 }
 
 .nav-link {
-  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 0.625rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ink-muted);
-  transition: color 160ms ease;
+  text-decoration: none;
 }
-.nav-link:hover { color: var(--ink); }
 
-.theme-toggle {
-  appearance: none;
+.nav-link:hover,
+.nav-link[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.search-slot:empty {
+  display: none;
+}
+
+/* The generator's search trigger, placed in the slot above. Its own
+   stylesheet is linked after this one and styles the dark scheme under
+   `:root:not([data-theme="light"])`, so these rules are prefixed with
+   `:root:root` to outrank it without !important. */
+:root:root .site-nav #ssg-search-btn {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.625rem;
   background: none;
   border: 0;
-  padding: 0;
-  cursor: pointer;
-  color: var(--ink-muted);
-  font: inherit;
-  font-size: 0.75rem;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 0.875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  transition: color 160ms ease;
 }
-.theme-toggle:hover { color: var(--ink); }
 
-/* The visible label names the mode the button switches TO. Rendering it
-   from CSS rather than JavaScript means it is right on first paint —
-   a script would have to wait for DOMContentLoaded and would flash the
-   wrong word in whichever mode it guessed against. The button keeps a
-   stable aria-label, so assistive tech is unaffected. */
-/* Both labels are real text in the DOM, not generated content: a
-   CSS ::after label leaves the button with no accessible text of its
-   own, which WAVE reports as an empty button. The inapplicable one is
-   display:none, so it is neither shown nor announced. Choosing between
-   them in CSS keeps the label correct on first paint — JavaScript would
-   have to wait for DOMContentLoaded and flash the wrong word. */
-.theme-toggle .mode-to-light { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .theme-toggle .mode-to-dark { display: none; }
-  :root:not([data-theme="light"]) .theme-toggle .mode-to-light { display: inline; }
+:root:root .site-nav #ssg-search-btn:hover {
+  color: var(--ink);
 }
-:root[data-theme="dark"] .theme-toggle .mode-to-dark { display: none; }
-:root[data-theme="dark"] .theme-toggle .mode-to-light { display: inline; }
-:root[data-theme="light"] .theme-toggle .mode-to-dark { display: inline; }
-:root[data-theme="light"] .theme-toggle .mode-to-light { display: none; }
 
-/* ----------------------------- main ----------------------------- */
+:root:root .site-nav #ssg-search-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+:root:root .site-nav #ssg-search-btn kbd {
+  /* The shortcut hint stays out of view: shown, it joins the button's
+     visible text ("Search K") and no longer matches its accessible
+     name, "Search" (WCAG 2.5.3 Label in Name). */
+  display: none;
+}
+
+:root:root body #ssg-search-overlay {
+  background: var(--bg);
+}
+
+:root:root body #ssg-search-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: none;
+  font-family: inherit;
+}
+
+:root:root body #ssg-search-input {
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+:root:root body #ssg-search-input::placeholder {
+  color: var(--ink-soft);
+}
+
+:root:root body #ssg-search-header svg {
+  stroke: var(--ink-soft);
+  fill: none;
+}
+
+:root:root body .ssg-search-footer,
+:root:root body .ssg-search-footer kbd {
+  color: var(--ink-soft);
+  background: none;
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+
+/* Main -------------------------------------------------------------------- */
 
 main {
-  padding-inline: var(--pad);
-  padding-block: clamp(4rem, 16vh, 11rem) clamp(4rem, 12vh, 8rem);
-  max-width: calc(var(--measure) + var(--pad) * 2);
-}
-
-/* With a full-screen banner the quote reads better centred in the
-   viewport than pinned to the top of a tall empty page. */
-body[style*="--page-bg"] main {
-  min-height: calc(100vh - 14rem);
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  flex: 1 0 auto;
 }
 
-/* the date stamp: first paragraph of the body block */
-main > div > p:first-of-type {
-  margin: 0 0 clamp(2rem, 5vh, 3.5rem);
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
+main > * {
+  flex: 1 0 auto;
+}
+
+/* The daily entry: an opaque paper card, centred in the space between
+   header and footer, with the photograph around it. */
+.stage {
+  display: flex;
+  align-items: center;
+  min-height: 100%;
+  padding: clamp(2rem, 10vh, 7rem) var(--pad);
+}
+
+.entry {
+  width: 100%;
+  max-width: calc(var(--measure) + 6rem);
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* The date stamp: the first paragraph of the entry. */
+.entry > p:first-child,
+.entry > div > p:first-child {
+  margin: 0 0 clamp(1.5rem, 4vh, 2.5rem);
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--ink-muted);
 }
 
-main blockquote {
+.entry blockquote {
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-/* the quote itself — the page's h1 */
-main blockquote h1 {
+/* The entry itself is the page's h1. */
+.entry h1 {
   margin: 0;
-  font-family: ui-serif, Iowan Old Style, Georgia, serif;
+  padding-block-end: 0.35em;
+  font-family: var(--serif);
   font-size: clamp(1.5rem, 1rem + 2.1vw, 2.5rem);
+  font-weight: 400;
   line-height: 1.4;
   letter-spacing: -0.012em;
   text-wrap: pretty;
 }
 
-/* attribution */
-main blockquote h1 + p {
-  margin: clamp(1.75rem, 4vh, 2.5rem) 0 0;
-  font-size: 0.75rem;
+/* The attribution under it. */
+.entry h1 + p {
+  margin: clamp(1.25rem, 3vh, 2rem) 0 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--ink-muted);
 }
 
-/* The banner is now a full-screen background, not an inline image.
-   This remains for any image that appears in body copy later. */
-main img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 3 / 1;
-  object-fit: cover;
-  margin-top: clamp(3.5rem, 10vh, 6rem);
-  background: var(--rule);
+/* Prose pages: archive, about and the 404. */
+.sheet {
+  padding: clamp(2.5rem, 10vh, 7rem) var(--pad) clamp(2.5rem, 8vh, 5rem);
 }
 
-/* section headings on archive / about / 404 */
-main > div > h1 {
-  margin: 0 0 clamp(2rem, 5vh, 3rem);
-  font-size: 0.75rem;
-  font-weight: 500;
+.prose {
+  max-width: var(--measure);
+}
+
+.prose h1 {
+  margin: 0 0 clamp(1.5rem, 4vh, 2.5rem);
+  padding-block-end: 0.35em;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--ink-muted);
 }
 
-main p { line-height: 1.75; }
-main p a { border-bottom: 1px solid var(--rule); }
-main p a:hover { border-bottom-color: currentColor; }
+.prose h2 {
+  margin: 2.5rem 0 1rem;
+  padding-block-end: 0.35em;
+  font-family: var(--serif);
+  font-size: 1.375rem;
+  font-weight: 400;
+  line-height: 1.3;
+}
 
-/* archive list */
-main ul {
-  list-style: none;
-  margin: 0;
+.prose p {
+  margin: 0 0 1.25rem;
+  line-height: 1.75;
+}
+
+.prose :is(p, ul, ol, blockquote) + p {
+  /* WCAG 1.4.8 (AAA): a paragraph after running text sits at least 1.5x
+     the line spacing below it (line-height 1.75 x 1.5). */
+  margin-top: 2.625em;
+}
+
+/* The archive list: one serif line per entry, each a full-width target. */
+.prose ul {
+  margin: 0 0 1.5rem;
   padding: 0;
+  list-style: none;
 }
-main ul li { border-top: 1px solid var(--rule); }
-main ul li:last-child { border-bottom: 1px solid var(--rule); }
-main ul li a {
+
+.prose li {
+  border-top: 1px solid var(--line);
+}
+
+.prose li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.prose li a {
   display: block;
-  padding-block: clamp(1rem, 2.5vh, 1.5rem);
-  font-family: ui-serif, Iowan Old Style, Georgia, serif;
+  min-height: 44px;
+  padding-block: 0.875rem;
+  color: var(--ink);
+  font-family: var(--serif);
   font-size: 1.0625rem;
   line-height: 1.5;
-  color: var(--ink);
-  transition: opacity 160ms ease;
+  text-decoration: none;
 }
-main ul li a:hover { opacity: 0.55; }
 
-/* ---------------------------- footer ---------------------------- */
+.prose li a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Footer ------------------------------------------------------------------ */
 
 .site-footer {
-  padding-inline: var(--pad);
-  padding-block: clamp(3rem, 8vh, 5rem);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 0.875rem;
 }
-.site-footer p {
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+  padding: 1.25rem var(--pad);
+}
+
+.footer-inner p {
   margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-.site-footer a { border-bottom: 1px solid var(--rule); }
-.site-footer a:hover { border-bottom-color: currentColor; }
-
-@media (max-width: 44rem) {
-  /* Below this the shortcut hint crowds the row; the label stays so the
-     control keeps a visible text name. */
-  body #ssg-search-btn kbd { display: none; }
 }
 
-@media (max-width: 34rem) {
-  .header-inner { gap: 1rem; }
-  .nav-menu { gap: 1rem; }
-  .brand { letter-spacing: 0.12em; }
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-links a,
+.footer-credit a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The gallery's three-state mode control (system, light, dark). */
+#mode-toggle.theme-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+#mode-toggle.theme-toggle:hover {
+  border-color: var(--accent);
+}
+#mode-toggle .theme-icon { line-height: 1; }
+#mode-toggle .theme-icon::before { content: "🖥️"; font-size: 1.125rem; }
+:root[data-theme="light"] #mode-toggle .theme-icon::before { content: "☀️"; }
+:root[data-theme="dark"] #mode-toggle .theme-icon::before { content: "🌙"; }
+
+/* Display P3: the accent, its hover and the focus ring restated with a
+   little more chroma at unchanged luminance, for wide-gamut screens.
+   scripts/contrast.py gates these too. */
+@media (color-gamut: p3) {
+  :root,
+  :root[data-theme="light"] {
+    --accent: color(display-p3 0.3511 0.2046 0.0360);
+    --accent-hover: color(display-p3 0.2352 0.1338 0.0217);
+    --focus: color(display-p3 0.3511 0.2046 0.0360);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --accent: color(display-p3 0.8897 0.7833 0.6397);
+      --accent-hover: color(display-p3 0.9535 0.8919 0.8003);
+      --focus: color(display-p3 0.8897 0.7833 0.6397);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --accent: color(display-p3 0.8897 0.7833 0.6397);
+    --accent-hover: color(display-p3 0.9535 0.8919 0.8003);
+    --focus: color(display-p3 0.8897 0.7833 0.6397);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  #mode-toggle.theme-toggle,
+  :root:root .site-nav #ssg-search-btn {
+    border: 1px solid ButtonText;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
 }

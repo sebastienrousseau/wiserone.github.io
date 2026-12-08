@@ -1,28 +1,9 @@
-<!DOCTYPE html>
-<html lang="{{language}}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{title}}</title>
-  <meta name="description" content="{{description}}">
-  <link rel="preconnect" href="https://cloudcdn.pro" crossorigin>
-  <link rel="dns-prefetch" href="https://cloudcdn.pro">
-  <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="apple-touch-icon" href="https://cloudcdn.pro/clients/wiserone/v1/icons/180x180.png">
-  <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/theme-init.js"></script>
-</head>
-<body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="/">The Wiser One</a>
-    </div>
-  </header>
-  <main id="main">
-    {{content}}
-    <p><a href="/">Back to today&rsquo;s quote</a></p>
-  </main>
-  <script src="/main.js"></script>
-</body>
-</html>
+{{#extends "base"}}
+{{#block "main"}}
+<div class="sheet">
+  <article class="prose">
+    {{!content}}
+    <p class="back"><a href="{{site_path}}">{{home_label}}</a></p>
+  </article>
+</div>
+{{/block}}

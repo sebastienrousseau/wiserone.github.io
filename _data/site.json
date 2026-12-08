@@ -6,8 +6,25 @@
   "language": "en-GB",
   "locale": "en_GB",
   "url": "https://wiserone.com",
-  "email": "contact@wiserone.com",
+  "email": "sebastienrousseau@users.noreply.github.com",
   "theme_color": "17, 24, 39",
   "short_name": "Wiser One",
-  "keywords": "daily quote, wisdom, The Wiser One, static site, quotes"
+  "keywords": "daily quote, wisdom, The Wiser One, static site, quotes",
+  "brand": {
+    "brand_name": "The Wiser One",
+    "img_origin": "https://cloudcdn.pro",
+    "icon_ico": "https://cloudcdn.pro/clients/wiserone/v1/favicon.ico",
+    "touch_icon": "https://cloudcdn.pro/clients/wiserone/v1/icons/180x180.png",
+    "theme_color_light": "#fbfaf7",
+    "theme_color_dark": "#0d0d0f",
+    "copyright_holder": "The Wiser One",
+    "home_label": "Back to today’s quote",
+    "nav_1_label": "Today",
+    "nav_1_url": "/",
+    "nav_2_label": "Archive",
+    "nav_2_url": "/archive/",
+    "nav_3_label": "About",
+    "nav_3_url": "/about/",
+    "social_image": "https://cloudcdn.pro/stocks/images/vitalis-hirschmann-4ErRQkRiOv4.webp"
+  }
 }
