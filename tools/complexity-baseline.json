@@ -1,0 +1,9 @@
+{
+  "tools/apply_batch.py:main:cyclomatic": 11,
+  "tools/build_posts.py:main:function-lines": 115,
+  "tools/check_links.py:main:cyclomatic": 12,
+  "tools/check_quotes.py:main:cyclomatic": 21,
+  "tools/check_quotes.py:main:function-lines": 102,
+  "tools/rate_quotes.py:main:cyclomatic": 15,
+  "tools/rate_quotes.py:main:function-lines": 95
+}
