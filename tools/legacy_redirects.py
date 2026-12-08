@@ -24,39 +24,21 @@ never declare themselves canonical and the sitemap leaves them out.
 from __future__ import annotations
 
 import datetime as dt
-import html
 import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_posts import BASE, LEGACY, SITE, assign_slugs, daterange, for_date, load_pool
-
-PAGE = """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moved — {title}</title>
-<meta http-equiv="refresh" content="0; url={target}">
-<link rel="canonical" href="{target}">
-<style>
-:root {{ color-scheme: light dark; }}
-body {{ font: 1rem/1.6 system-ui, sans-serif; margin: 0; padding: 3rem 1.5rem;
-        max-width: 34rem; background: #111; color: #f2f2f2; }}
-a {{ color: #9cc3ff; }}
-</style>
-</head>
-<body>
-<h1>This page has moved</h1>
-<p>You are being sent to <a href="{target}">{label}</a>.</p>
-</body>
-</html>
-"""
+from moved_page import render, write_css
 
 
 def page(target: str, label: str) -> str:
-    return PAGE.format(
-        title=html.escape(SITE["title"]), target=target, label=html.escape(label)
+    return render(
+        title=SITE["title"],
+        heading="This page has moved",
+        lead="You are being sent to",
+        target=target,
+        label=label,
     )
 
 
@@ -68,6 +50,7 @@ def legacy_dates() -> list[dt.date]:
 
 def main() -> int:
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "public")
+    write_css(out)
     pool = load_pool()
     assign_slugs(pool)
 

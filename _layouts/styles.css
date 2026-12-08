@@ -36,9 +36,10 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 /* ---------------------- full-screen banner ----------------------
-   Each quote page sets --page-bg to its banner (tools/fullscreen_bg.py
-   lifts it out of the article). The image is painted across the whole
-   viewport and stays put while the page scrolls.
+   Each quote page carries data-banner, and /banners.css paints its
+   banner (tools/fullscreen_bg.py lifts it out of the article). The
+   image is painted across the whole viewport and stays put while the
+   page scrolls.
 
    The scrim is not decoration. Text over an arbitrary photograph has no
    guaranteed contrast, so a fixed-opacity wash gives the text a known
@@ -60,7 +61,7 @@ body::after {
 }
 body::before {
   z-index: -2;
-  background-image: var(--page-bg, none);
+  background-image: none;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -71,7 +72,7 @@ body::after {
   opacity: 0.86;
 }
 /* No banner on this page: skip the wash so the paper stays true. */
-body:not([style*="--page-bg"])::after { opacity: 1; }
+body:not([data-banner])::after { opacity: 1; }
 
 @media (hover: none) {
   body::before { background-attachment: scroll; }
@@ -284,7 +285,7 @@ main {
 
 /* With a full-screen banner the quote reads better centred in the
    viewport than pinned to the top of a tall empty page. */
-body[style*="--page-bg"] main {
+body[data-banner] main {
   min-height: calc(100vh - 14rem);
   display: flex;
   flex-direction: column;
