@@ -12,11 +12,13 @@ from __future__ import annotations
 import html
 import pathlib
 
+# Byte-identical to the policy in _layouts/partials/csp.html (with the
+# site's img_origin), so the audit sees one policy across the site.
 CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self'; "
+    "default-src 'self'; base-uri 'self'; object-src 'none'; "
+    "script-src 'self'; style-src 'self'; "
     "img-src 'self' https://cloudcdn.pro data:; font-src 'self'; "
-    "connect-src 'self'; manifest-src 'self'; base-uri 'self'; "
-    "form-action 'self'; object-src 'none'"
+    "connect-src 'self'; manifest-src 'self'; form-action 'self'"
 )
 
 PAGE = """<!doctype html>

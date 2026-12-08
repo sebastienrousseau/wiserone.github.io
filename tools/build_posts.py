@@ -92,6 +92,22 @@ def yaml_quote(value: str) -> str:
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def brand(og_type: str, banner: str | None = None) -> dict[str, str]:
+    """The flat brand keys the Almanac theme reads on every page.
+
+    ssg gives layouts no site-wide globals and no nested front matter, so
+    the site name, icons, links and colours the theme prints are written
+    into each page from `_data/site.json`, never into the layouts.
+    """
+    fields = dict(SITE["brand"])
+    fields["og_type"] = og_type
+    fields["copyright_year"] = str(dt.datetime.now(dt.UTC).year)
+    if banner:
+        fields["banner"] = banner
+        fields["social_image"] = banner
+    return fields
+
+
 def front_matter(**fields: str) -> str:
     lines = ["---"]
     lines += [f"{k}: {yaml_quote(v)}" for k, v in fields.items()]
@@ -132,6 +148,7 @@ def quote_body(
         "language": SITE["language"],
         "layout": layout,
         "permalink": canonical,
+        **brand("website" if layout == "index" else "article", quote.get("image_url")),
     }
     # Every page needs a date field or ssg's news-sitemap generator falls
     # back to wall-clock time, which makes the feed non-reproducible. A
@@ -154,10 +171,33 @@ def quote_body(
     # WAVE/Lighthouse, and the quote is what the page is about.
     if shown_date is not None:
         body += f"\n{shown_date.strftime('%-d %B %Y')}\n"
+    # The banner is front matter, not body: the theme paints it behind
+    # the quote's card, where it carries no text.
     body += f"\n> # {text}\n>\n> — {author}\n"
-    if quote.get("image_url"):
-        body += f"\n![]({quote['image_url']})\n"
     return body
+
+
+def static_page(
+    name: str, layout: str, title: str, description: str, body: str
+) -> None:
+    """The archive, about and 404 pages: plain paper, no banner."""
+    slug_path = "404.html" if layout == "404" else f"{name}/"
+    write(
+        f"{name}.md",
+        front_matter(
+            name=SITE["title"],
+            short_name=SITE.get("short_name", SITE["title"]),
+            keywords=SITE.get("keywords", ""),
+            title=title,
+            description=description,
+            author=SITE["author"],
+            language=SITE["language"],
+            layout=layout,
+            permalink=f"{BASE}/{slug_path}",
+            **brand("website"),
+        )
+        + body,
+    )
 
 
 def daterange(first: dt.date, last: dt.date):
@@ -227,52 +267,26 @@ def main() -> None:
             )
         )
     rows = "\n\n".join(sections)
-    write(
-        "archive.md",
-        front_matter(
-            name=SITE["title"],
-            short_name=SITE.get("short_name", SITE["title"]),
-            keywords=SITE.get("keywords", ""),
-            title=f"Archive — {SITE['title']}",
-            description=f"Every quote published by The Wiser One — {len(pool)} in all.",
-            author=SITE["author"],
-            language=SITE["language"],
-            layout="page",
-            permalink=f"{BASE}/archive/",
-        )
-        + f"\n# Archive\n\n{len(pool)} quotes.\n\n{rows}\n",
+    static_page(
+        "archive",
+        "page",
+        f"Archive — {SITE['title']}",
+        f"Every quote published by The Wiser One — {len(pool)} in all.",
+        f"\n# Archive\n\n{len(pool)} quotes.\n\n{rows}\n",
     )
-
-    write(
-        "about.md",
-        front_matter(
-            name=SITE["title"],
-            short_name=SITE.get("short_name", SITE["title"]),
-            keywords=SITE.get("keywords", ""),
-            title=f"About — {SITE['title']}",
-            description=SITE["description"],
-            author=SITE["author"],
-            language=SITE["language"],
-            layout="page",
-            permalink=f"{BASE}/about/",
-        )
-        + f"\n# About\n\n{SITE['description']}\n",
+    static_page(
+        "about",
+        "page",
+        f"About — {SITE['title']}",
+        SITE["description"],
+        f"\n# About\n\n{SITE['description']}\n",
     )
-
-    write(
-        "404.md",
-        front_matter(
-            name=SITE["title"],
-            short_name=SITE.get("short_name", SITE["title"]),
-            keywords=SITE.get("keywords", ""),
-            title="Not found — The Wiser One",
-            description="That page does not exist.",
-            author=SITE["author"],
-            language=SITE["language"],
-            layout="404",
-            permalink=f"{BASE}/404.html",
-        )
-        + "\n# Not found\n\nThat page does not exist.\n",
+    static_page(
+        "404",
+        "404",
+        "Not found — The Wiser One",
+        "That page does not exist.",
+        "\n# Not found\n\nThat page does not exist.\n",
     )
 
     print(

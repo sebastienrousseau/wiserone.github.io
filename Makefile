@@ -6,7 +6,7 @@ help:
 	@echo "make build  - build the site into public/ and run every check"
 	@echo "make lint   - ruff check and format, complexity against its baseline"
 	@echo "make serve  - build, then serve public/ on http://127.0.0.1:8000"
-	@echo "make theme-sync THEME_DIR=<ssg-themes>/themes/wiserone - copy _layouts/ from the theme"
+	@echo "make theme-sync THEME_DIR=<ssg-themes>/themes/almanac - copy _layouts/ from the theme"
 	@echo "make clean  - remove build output"
 
 # build.sh runs the corpus gates, ssg, the post-processing tools and the
@@ -29,7 +29,7 @@ lint:
 serve: build
 	python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
-# The layouts come from the wiserone theme in ssg-themes.github.io; CI
+# The layouts come from the almanac theme in ssg-themes.github.io; CI
 # fails when _layouts/ differs from the theme at its pinned commit.
 theme-sync:
 	@test -d "$(THEME_DIR)/_layouts" || { echo "theme not found at $(THEME_DIR) (set THEME_DIR)"; exit 1; }

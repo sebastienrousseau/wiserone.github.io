@@ -30,7 +30,8 @@ NESTED_COPIES = (
     "manifest.json",
 )
 DROPPED_FILES = ("news-sitemap.xml", "CNAME", ".ssg-plugin-cache.json", "_headers")
-DROPPED_DIRS = (".ssg-cache", ".meta", "404")
+# `partials` is the empty directory ssg mirrors from _layouts/partials/.
+DROPPED_DIRS = (".ssg-cache", ".meta", "404", "partials")
 
 
 def drop_nested_copies(out: Path) -> int:

@@ -43,9 +43,6 @@ python3 tools/contrast.py
 # Compile with ssg.
 ssg build -f=config.toml -c=_posts -t=_layouts -o=public
 
-# ssg escapes the rendered body when substituting {{content}}; restore it.
-python3 tools/unescape_content.py public
-
 # ssg emits <name>/index.html; publish <name>.html alongside it so both
 # /archive and /archive.html resolve.
 find public -mindepth 2 -type f -name 'index.html' | while read -r page; do
@@ -61,12 +58,6 @@ for asset in styles.css main.js theme-init.js; do
 done
 if [ -d assets ]; then mkdir -p public/assets && cp -R assets/. public/assets/; fi
 
-
-# Lift each quote's banner into a full-screen background.
-python3 tools/fullscreen_bg.py public
-
-# Put the search trigger in the nav so it aligns with the links.
-python3 tools/relocate_search.py public
 
 # The injected search widget ships a docs-oriented placeholder.
 find public -name '*.html' -exec \
