@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the 404 page say it is not a page worth indexing.
 
-GitHub Pages serves `404.html`, with status 404, for every missing URL.
+The host serves `404.html`, with status 404, for every missing URL.
 ssg's canonical plugin stamps `<link rel="canonical">` on every page it
 writes, with no opt-out, so each of those responses told Google the
 missing URL's canonical was https://wiserone.com/404/. Its AI plugin

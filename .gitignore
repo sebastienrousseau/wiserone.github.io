@@ -7,3 +7,6 @@ public/
 _posts/
 
 .DS_Store
+
+# Wrangler local state.
+.wrangler/

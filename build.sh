@@ -59,7 +59,6 @@ done
 for asset in styles.css main.js theme-init.js; do
   [ -f "_layouts/${asset}" ] && cp -f "_layouts/${asset}" "public/${asset}"
 done
-if [ -f favicon.ico ]; then cp -f favicon.ico public/favicon.ico; fi
 if [ -d assets ]; then mkdir -p public/assets && cp -R assets/. public/assets/; fi
 
 
@@ -188,9 +187,9 @@ rm -rf public/.ssg-cache public/.ssg-plugin-cache.json public/.meta
 
 python3 tools/minify_css.py public/styles.css
 
-# The custom domain must be republished on every deploy: the gh-pages
-# branch is force-orphaned, so an un-copied CNAME would be dropped and
-# the domain setting lost.
-if [ -f CNAME ]; then cp -f CNAME public/CNAME; fi
+# RFC 9116 metadata at both paths; ssg writes an empty root copy.
+mkdir -p public/.well-known
+cp -f security.txt public/security.txt
+cp -f security.txt public/.well-known/security.txt
 
 echo "Built $(find public -name '*.html' | wc -l | tr -d ' ') pages into public/"
