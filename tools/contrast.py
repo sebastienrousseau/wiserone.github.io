@@ -8,11 +8,11 @@ stylesheet drifts underneath it.
 AAA is 7:1 for normal text. Every foreground token that carries text is
 checked against the background it sits on, in both colour schemes.
 """
+
 from __future__ import annotations
 
 import pathlib
 import re
-import sys
 
 CSS = pathlib.Path(__file__).resolve().parent.parent / "_layouts" / "styles.css"
 AAA = 7.0
@@ -27,7 +27,7 @@ def lum(hex_colour: str) -> float:
     h = hex_colour.lstrip("#")
     if len(h) == 3:
         h = "".join(ch * 2 for ch in h)
-    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    r, g, b = (int(h[i : i + 2], 16) for i in (0, 2, 4))
     return 0.2126 * srgb(r) + 0.7152 * srgb(g) + 0.0722 * srgb(b)
 
 
@@ -50,19 +50,16 @@ def blocks(css: str) -> dict[str, dict[str, str]]:
 
 def scrim_alpha(css: str) -> float | None:
     """Opacity of the wash painted over the full-screen banner."""
-    match = re.search(
-        r"body::after\s*\{[^}]*?opacity:\s*([0-9.]+)", css, re.S
-    )
+    match = re.search(r"body::after\s*\{[^}]*?opacity:\s*([0-9.]+)", css, re.DOTALL)
     return float(match.group(1)) if match else None
 
 
 def composite(colour: str, alpha: float, under: str) -> str:
     """`colour` at `alpha` over `under`."""
-    c = [int(colour.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
-    u = [int(under.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
-    return "#%02x%02x%02x" % tuple(
-        round(c[i] * alpha + u[i] * (1 - alpha)) for i in range(3)
-    )
+    c = [int(colour.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4)]
+    u = [int(under.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4)]
+    r, g, b = (round(c[i] * alpha + u[i] * (1 - alpha)) for i in range(3))
+    return f"#{r:02x}{g:02x}{b:02x}"
 
 
 def check_over_banner(schemes: dict[str, dict[str, str]], css: str) -> int:

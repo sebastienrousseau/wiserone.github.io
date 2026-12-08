@@ -29,8 +29,7 @@ import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from build_posts import (  # noqa: E402
-    BASE, LEGACY, SITE, assign_slugs, daterange, for_date, load_pool)
+from build_posts import BASE, LEGACY, SITE, assign_slugs, daterange, for_date, load_pool
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -56,8 +55,9 @@ a {{ color: #9cc3ff; }}
 
 
 def page(target: str, label: str) -> str:
-    return PAGE.format(title=html.escape(SITE["title"]), target=target,
-                       label=html.escape(label))
+    return PAGE.format(
+        title=html.escape(SITE["title"]), target=target, label=html.escape(label)
+    )
 
 
 def legacy_dates() -> list[dt.date]:
@@ -78,15 +78,15 @@ def main() -> int:
         if name.exists():
             continue
         q = for_date(pool, d)
-        name.write_text(page(f"{BASE}/q/{q['slug']}/",
-                             d.strftime("%-d %B %Y")), encoding="utf-8")
+        name.write_text(
+            page(f"{BASE}/q/{q['slug']}/", d.strftime("%-d %B %Y")), encoding="utf-8"
+        )
         written += 1
 
     q_index = out / "q" / "index.html"
     if not q_index.exists():
         q_index.parent.mkdir(parents=True, exist_ok=True)
-        q_index.write_text(page(f"{BASE}/archive/", "the archive"),
-                           encoding="utf-8")
+        q_index.write_text(page(f"{BASE}/archive/", "the archive"), encoding="utf-8")
 
     print(f"legacy redirects: {written} dated /YYYY_MM_DD.html, /q/ → /archive/")
     return 0

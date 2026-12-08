@@ -22,10 +22,8 @@ import pathlib
 import re
 import sys
 
-CANON = re.compile(
-    r'(<link\s+rel="canonical"\s+href=")([^"]+)(")', re.I)
-OG_URL = re.compile(
-    r'<meta\s+property="og:url"\s+content="([^"]+)"', re.I)
+CANON = re.compile(r'(<link\s+rel="canonical"\s+href=")([^"]+)(")', re.IGNORECASE)
+OG_URL = re.compile(r'<meta\s+property="og:url"\s+content="([^"]+)"', re.IGNORECASE)
 
 
 def main() -> int:
@@ -40,9 +38,12 @@ def main() -> int:
         target, current = og.group(1), canon.group(2)
         if target.rstrip("/") == current.rstrip("/"):
             continue
-        page.write_text(CANON.sub(
-            lambda m: m.group(1) + target + m.group(3), text, count=1),
-            encoding="utf-8")
+        page.write_text(
+            CANON.sub(
+                lambda m, target=target: m.group(1) + target + m.group(3), text, count=1
+            ),
+            encoding="utf-8",
+        )
         changed += 1
     print(f"canonicalised {changed} page(s) to their quote's own URL")
     return 0

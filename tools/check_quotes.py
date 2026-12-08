@@ -17,7 +17,6 @@ import glob
 import json
 import pathlib
 import re
-import sys
 from collections import Counter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -146,11 +145,24 @@ KNOWN_QUOTATIONS = [
 # is a productivity-blog cliché, "adequate" is a word he never reached
 # for, and defining "strategy" as a noun is consultant framing.
 CORPORATE = [
-    "priorities, you have none", "if everything is a priority",
-    "adequate", "wish list", "strategy is", "actionable", "deliverable",
-    "stakeholder", "bandwidth", "circle back", "best practice",
-    "value-add", "synergy", "leverage the", "double down",
-    "at the end of the day", "move the needle", "low-hanging fruit",
+    "priorities, you have none",
+    "if everything is a priority",
+    "adequate",
+    "wish list",
+    "strategy is",
+    "actionable",
+    "deliverable",
+    "stakeholder",
+    "bandwidth",
+    "circle back",
+    "best practice",
+    "value-add",
+    "synergy",
+    "leverage the",
+    "double down",
+    "at the end of the day",
+    "move the needle",
+    "low-hanging fruit",
 ]
 
 
@@ -173,11 +185,52 @@ def words(text: str) -> list[str]:
 # invisible to the near-duplicate check — while being the same sentence
 # wearing different words.
 FUNCTION_WORDS = {
-    "a", "an", "and", "as", "at", "be", "been", "but", "by", "for", "from",
-    "in", "into", "is", "it", "its", "never", "no", "not", "of", "on",
-    "only", "or", "our", "that", "the", "their", "them", "then", "they",
-    "this", "to", "until", "up", "was", "what", "when", "which", "while",
-    "who", "will", "with", "without", "you", "your", "yours",
+    "a",
+    "an",
+    "and",
+    "as",
+    "at",
+    "be",
+    "been",
+    "but",
+    "by",
+    "for",
+    "from",
+    "in",
+    "into",
+    "is",
+    "it",
+    "its",
+    "never",
+    "no",
+    "not",
+    "of",
+    "on",
+    "only",
+    "or",
+    "our",
+    "that",
+    "the",
+    "their",
+    "them",
+    "then",
+    "they",
+    "this",
+    "to",
+    "until",
+    "up",
+    "was",
+    "what",
+    "when",
+    "which",
+    "while",
+    "who",
+    "will",
+    "with",
+    "without",
+    "you",
+    "your",
+    "yours",
 }
 
 
@@ -191,7 +244,7 @@ def skeleton(text: str, keep: int = 12) -> tuple[str, ...]:
 
 def shingles(text: str, n: int = 4) -> set[tuple[str, ...]]:
     w = words(text)
-    return {tuple(w[i:i + n]) for i in range(max(0, len(w) - n + 1))}
+    return {tuple(w[i : i + n]) for i in range(max(0, len(w) - n + 1))}
 
 
 def main() -> int:
@@ -251,7 +304,8 @@ def main() -> int:
         for phrase in CORPORATE:
             if phrase in low:
                 problems.append(
-                    f"management-speak ({phrase!r}): {q['quote_text'][:60]}")
+                    f"management-speak ({phrase!r}): {q['quote_text'][:60]}"
+                )
 
     # 6. famous quotations reproduced verbatim
     for q in quotes:
@@ -275,14 +329,16 @@ def main() -> int:
     # the days they publish. build_posts decides that from the pool.
     written = [q["date_added"][:10] for q in quotes]
     print(f"  written between   {min(written)} → {max(written)}")
-    print(f"  length            min {min(lengths)}, mean {sum(lengths)//len(lengths)}, max {max(lengths)}")
-    print(f"  commonest opener  \"{worst}\" ×{count} ({share:.1%})")
+    print(
+        f"  length            min {min(lengths)}, mean {sum(lengths) // len(lengths)}, max {max(lengths)}"
+    )
+    print(f'  commonest opener  "{worst}" ×{count} ({share:.1%})')
     print(f"  near-dup pairs    {near}")
     print(f"  commonest skeleton {skel_share:.1%}  {' '.join(worst_skel[:9])}")
 
     if share > 0.06:
         problems.append(
-            f"opening formula \"{worst}\" used in {share:.1%} of quotes "
+            f'opening formula "{worst}" used in {share:.1%} of quotes '
             "(limit 6%) — the corpus reads as templated"
         )
 

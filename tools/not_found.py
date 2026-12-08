@@ -20,8 +20,8 @@ import pathlib
 import re
 import sys
 
-CANONICAL = re.compile(r'\s*<link[^>]+rel=["\']canonical["\'][^>]*>', re.I)
-ROBOTS = re.compile(r'\s*<meta[^>]+name=["\']robots["\'][^>]*>', re.I)
+CANONICAL = re.compile(r'\s*<link[^>]+rel=["\']canonical["\'][^>]*>', re.IGNORECASE)
+ROBOTS = re.compile(r'\s*<meta[^>]+name=["\']robots["\'][^>]*>', re.IGNORECASE)
 NOINDEX = '<meta name="robots" content="noindex">'
 
 
@@ -33,8 +33,7 @@ def fix(text: str) -> str:
 
 def main() -> int:
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "public")
-    pages = [p for p in (out / "404.html", out / "404" / "index.html")
-             if p.exists()]
+    pages = [p for p in (out / "404.html", out / "404" / "index.html") if p.exists()]
     if not pages:
         print("ERROR: no 404 page in the build")
         return 1

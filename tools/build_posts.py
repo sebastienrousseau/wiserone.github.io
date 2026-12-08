@@ -99,8 +99,13 @@ def write(name: str, body: str) -> None:
     path.write_text(body, encoding="utf-8")
 
 
-def quote_body(quote: dict, shown_date: dt.date | None, layout: str,
-               canonical: str, title: str | None = None) -> str:
+def quote_body(
+    quote: dict,
+    shown_date: dt.date | None,
+    layout: str,
+    canonical: str,
+    title: str | None = None,
+) -> str:
     """One rendered quote.
 
     `canonical` is what ssg emits as rel=canonical and og:url. For a date
@@ -110,23 +115,24 @@ def quote_body(quote: dict, shown_date: dt.date | None, layout: str,
     """
     text = html.escape(quote["quote_text"])
     author = html.escape(quote["author"])
-    fields = dict(
-        name=SITE["title"],
-        short_name=SITE.get("short_name", SITE["title"]),
-        keywords=SITE.get("keywords", ""),
-        title=title or f"{summarise(quote['quote_text'], 60)} — The Wiser One",
-        description=summarise(quote["quote_text"]),
-        author=quote["author"],
-        language=SITE["language"],
-        layout=layout,
-        permalink=canonical,
-    )
+    fields = {
+        "name": SITE["title"],
+        "short_name": SITE.get("short_name", SITE["title"]),
+        "keywords": SITE.get("keywords", ""),
+        "title": title or f"{summarise(quote['quote_text'], 60)} — The Wiser One",
+        "description": summarise(quote["quote_text"]),
+        "author": quote["author"],
+        "language": SITE["language"],
+        "layout": layout,
+        "permalink": canonical,
+    }
     # Every page needs a date field or ssg's news-sitemap generator falls
     # back to wall-clock time, which makes the feed non-reproducible. A
     # canonical quote page has no date on it, so it carries the day the
     # line was written — provenance, not publication.
-    when = (shown_date.isoformat() if shown_date is not None
-            else quote["date_added"][:10])
+    when = (
+        shown_date.isoformat() if shown_date is not None else quote["date_added"][:10]
+    )
     fields["date"] = when
     # ssg's news-sitemap generator reads its own key and does not fall
     # back to `date`. Unset, it emits an empty <news:publication_date>
@@ -143,7 +149,7 @@ def quote_body(quote: dict, shown_date: dt.date | None, layout: str,
         body += f"\n{shown_date.strftime('%-d %B %Y')}\n"
     body += f"\n> # {text}\n>\n> — {author}\n"
     if quote.get("image_url"):
-        body += f'\n![]({quote["image_url"]})\n'
+        body += f"\n![]({quote['image_url']})\n"
     return body
 
 
@@ -162,28 +168,38 @@ def main() -> None:
         raise SystemExit("no quotes in _data/quotes/quotes.json")
     assign_slugs(pool)
 
-    today = dt.datetime.now(dt.timezone.utc).date()
+    today = dt.datetime.now(dt.UTC).date()
 
     # 1. Canonical page per quote — the only quote URLs in the sitemap.
     for q in pool:
-        write(f"q/{q['slug']}.md",
-              quote_body(q, None, "quote", f"{BASE}/q/{q['slug']}/"))
+        write(
+            f"q/{q['slug']}.md", quote_body(q, None, "quote", f"{BASE}/q/{q['slug']}/")
+        )
 
     # 2. Every previously-published date, plus a short runway ahead.
     first = dt.date.fromisoformat(LEGACY["first"])
-    last = max(dt.date.fromisoformat(LEGACY["last"]),
-               today + dt.timedelta(days=LOOKAHEAD))
+    last = max(
+        dt.date.fromisoformat(LEGACY["last"]), today + dt.timedelta(days=LOOKAHEAD)
+    )
     dates = list(daterange(first, last))
     for d in dates:
         q = for_date(pool, d)
-        write(f"{d.isoformat()}.md",
-              quote_body(q, d, "quote", f"{BASE}/q/{q['slug']}/"))
+        write(
+            f"{d.isoformat()}.md", quote_body(q, d, "quote", f"{BASE}/q/{q['slug']}/")
+        )
 
     # 3. Front page — today's quote, canonical to the site root.
     chosen = for_date(pool, today)
-    write("index.md",
-          quote_body(chosen, today, "index", f"{BASE}/",
-                     title=f"The Wiser One — {SITE['tagline']}"))
+    write(
+        "index.md",
+        quote_body(
+            chosen,
+            today,
+            "index",
+            f"{BASE}/",
+            title=f"The Wiser One — {SITE['tagline']}",
+        ),
+    )
 
     # 4. Archive lists the pool, not the dates: 138 real pages, not 1,000
     #    rotations of them.
@@ -196,48 +212,66 @@ def main() -> None:
         members = [q for q in pool if q.get("pillar") == pil["slug"]]
         if not members:
             continue
-        sections.append(f'## {pil["title"]}\n\n' + "\n".join(
-            f'- [{summarise(q["quote_text"], 80)}](/q/{q["slug"]}/)'
-            for q in members))
+        sections.append(
+            f"## {pil['title']}\n\n"
+            + "\n".join(
+                f"- [{summarise(q['quote_text'], 80)}](/q/{q['slug']}/)"
+                for q in members
+            )
+        )
     rows = "\n\n".join(sections)
-    write("archive.md", front_matter(
-        name=SITE["title"],
-        short_name=SITE.get("short_name", SITE["title"]),
-        keywords=SITE.get("keywords", ""),
-        title=f"Archive — {SITE['title']}",
-        description=f"Every quote published by The Wiser One — {len(pool)} in all.",
-        author=SITE["author"],
-        language=SITE["language"],
-        layout="page",
-        permalink=f"{BASE}/archive/",
-    ) + f"\n# Archive\n\n{len(pool)} quotes.\n\n{rows}\n")
+    write(
+        "archive.md",
+        front_matter(
+            name=SITE["title"],
+            short_name=SITE.get("short_name", SITE["title"]),
+            keywords=SITE.get("keywords", ""),
+            title=f"Archive — {SITE['title']}",
+            description=f"Every quote published by The Wiser One — {len(pool)} in all.",
+            author=SITE["author"],
+            language=SITE["language"],
+            layout="page",
+            permalink=f"{BASE}/archive/",
+        )
+        + f"\n# Archive\n\n{len(pool)} quotes.\n\n{rows}\n",
+    )
 
-    write("about.md", front_matter(
-        name=SITE["title"],
-        short_name=SITE.get("short_name", SITE["title"]),
-        keywords=SITE.get("keywords", ""),
-        title=f"About — {SITE['title']}",
-        description=SITE["description"],
-        author=SITE["author"],
-        language=SITE["language"],
-        layout="page",
-        permalink=f"{BASE}/about/",
-    ) + f"\n# About\n\n{SITE['description']}\n")
+    write(
+        "about.md",
+        front_matter(
+            name=SITE["title"],
+            short_name=SITE.get("short_name", SITE["title"]),
+            keywords=SITE.get("keywords", ""),
+            title=f"About — {SITE['title']}",
+            description=SITE["description"],
+            author=SITE["author"],
+            language=SITE["language"],
+            layout="page",
+            permalink=f"{BASE}/about/",
+        )
+        + f"\n# About\n\n{SITE['description']}\n",
+    )
 
-    write("404.md", front_matter(
-        name=SITE["title"],
-        short_name=SITE.get("short_name", SITE["title"]),
-        keywords=SITE.get("keywords", ""),
-        title="Not found — The Wiser One",
-        description="That page does not exist.",
-        author=SITE["author"],
-        language=SITE["language"],
-        layout="404",
-        permalink=f"{BASE}/404.html",
-    ) + "\n# Not found\n\nThat page does not exist.\n")
+    write(
+        "404.md",
+        front_matter(
+            name=SITE["title"],
+            short_name=SITE.get("short_name", SITE["title"]),
+            keywords=SITE.get("keywords", ""),
+            title="Not found — The Wiser One",
+            description="That page does not exist.",
+            author=SITE["author"],
+            language=SITE["language"],
+            layout="404",
+            permalink=f"{BASE}/404.html",
+        )
+        + "\n# Not found\n\nThat page does not exist.\n",
+    )
 
-    print(f"pool {len(pool)} quotes → {len(pool)} canonical pages "
-          f"+ {len(dates)} date pages ({first} → {last})")
+    print(
+        f"pool {len(pool)} quotes → {len(pool)} canonical pages "
+        f"+ {len(dates)} date pages ({first} → {last})"
+    )
     print(f"today {today}: {chosen['slug']}")
 
 

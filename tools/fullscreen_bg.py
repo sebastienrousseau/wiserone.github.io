@@ -22,7 +22,7 @@ import re
 import sys
 
 # the banner is the only <img> the generator emits, wrapped in its own <p>
-IMG_P = re.compile(r"<p>\s*<img[^>]*\bsrc=\"(?P<src>[^\"]+)\"[^>]*>\s*</p>", re.S)
+IMG_P = re.compile(r"<p>\s*<img[^>]*\bsrc=\"(?P<src>[^\"]+)\"[^>]*>\s*</p>", re.DOTALL)
 BODY = re.compile(r"<body(?P<attrs>[^>]*)>")
 
 
@@ -32,17 +32,17 @@ def promote(path: pathlib.Path) -> bool:
     if not match:
         return False
     src = html.unescape(match.group("src"))
-    if '"' in src or ")" in src:          # refuse to build a broken url()
+    if '"' in src or ")" in src:  # refuse to build a broken url()
         return False
 
-    text = text[: match.start()] + text[match.end():]
+    text = text[: match.start()] + text[match.end() :]
 
     body = BODY.search(text)
     if not body:
         return False
     attrs = body.group("attrs")
     style = f' style="--page-bg:url(&quot;{html.escape(src, quote=True)}&quot;)"'
-    text = text[: body.start()] + f"<body{attrs}{style}>" + text[body.end():]
+    text = text[: body.start()] + f"<body{attrs}{style}>" + text[body.end() :]
 
     path.write_text(text, encoding="utf-8")
     return True

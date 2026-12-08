@@ -21,7 +21,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-H2 = re.compile(r"<h2(?![^>]*\bid=)([^>]*)>(.*?)</h2>", re.I | re.S)
+H2 = re.compile(r"<h2(?![^>]*\bid=)([^>]*)>(.*?)</h2>", re.IGNORECASE | re.DOTALL)
 
 
 def main() -> int:

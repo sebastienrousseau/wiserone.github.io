@@ -15,11 +15,11 @@ import re
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from build_posts import BASE  # noqa: E402
-from legacy_redirects import legacy_dates  # noqa: E402
+from build_posts import BASE
+from legacy_redirects import legacy_dates
 
-CANONICAL = re.compile(r'<link[^>]+rel=["\']canonical["\']', re.I)
-NOINDEX = re.compile(r'<meta[^>]+name=["\']robots["\'][^>]*noindex', re.I)
+CANONICAL = re.compile(r'<link[^>]+rel=["\']canonical["\']', re.IGNORECASE)
+NOINDEX = re.compile(r'<meta[^>]+name=["\']robots["\'][^>]*noindex', re.IGNORECASE)
 
 
 def not_found_errors(out: pathlib.Path) -> list[str]:
@@ -35,11 +35,13 @@ def not_found_errors(out: pathlib.Path) -> list[str]:
 
 def errors(out: pathlib.Path) -> list[str]:
     found = not_found_errors(out)
-    missing = [d.strftime("%Y_%m_%d.html") for d in legacy_dates()
-               if not (out / d.strftime("%Y_%m_%d.html")).exists()]
+    missing = [
+        d.strftime("%Y_%m_%d.html")
+        for d in legacy_dates()
+        if not (out / d.strftime("%Y_%m_%d.html")).exists()
+    ]
     if missing:
-        found.append(f"{len(missing)} legacy date URL(s) would 404: "
-                     f"{missing[:3]}")
+        found.append(f"{len(missing)} legacy date URL(s) would 404: {missing[:3]}")
     if not (out / "q" / "index.html").exists():
         found.append("/q/ would 404")
     sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
@@ -54,9 +56,11 @@ def main() -> int:
     for line in found:
         print(f"ERROR: {line}")
     if not found:
-        print(f"indexing: {len(legacy_dates())} legacy date URLs and /q/ "
-              "redirect; 404 page is noindex with no canonical; "
-              "sitemap omits it")
+        print(
+            f"indexing: {len(legacy_dates())} legacy date URLs and /q/ "
+            "redirect; 404 page is noindex with no canonical; "
+            "sitemap omits it"
+        )
     return 1 if found else 0
 
 

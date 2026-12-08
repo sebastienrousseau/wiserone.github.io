@@ -4,15 +4,21 @@
 The source keeps its comments — they explain why selectors are shaped
 the way they are. Only the copy in public/ is stripped.
 """
+
 from __future__ import annotations
-import pathlib, re, sys
+
+import pathlib
+import re
+import sys
+
 
 def minify(css: str) -> str:
-    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
     css = re.sub(r"\s+", " ", css)
     css = re.sub(r"\s*([{}:;,>~+])\s*", r"\1", css)
     css = re.sub(r";}", "}", css)
     return css.strip()
+
 
 def main() -> int:
     target = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "public/styles.css")
@@ -27,6 +33,7 @@ def main() -> int:
             sub.write_text(after, encoding="utf-8")
     print(f"minified styles.css {len(before)} -> {len(after)} bytes")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

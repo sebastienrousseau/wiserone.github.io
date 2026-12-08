@@ -27,10 +27,10 @@ import pathlib
 import re
 import sys
 
-MAIN = re.compile(r"(?P<open><main\b[^>]*>)(?P<body>.*?)(?P<close></main>)", re.S)
+MAIN = re.compile(r"(?P<open><main\b[^>]*>)(?P<body>.*?)(?P<close></main>)", re.DOTALL)
 BLOCK = re.compile(
     r"&lt;div lang=&quot;(?P<lang>[^&]*)&quot;&gt;(?P<body>.*?)&lt;/div&gt;",
-    re.S,
+    re.DOTALL,
 )
 
 
@@ -46,12 +46,14 @@ def fix(path: pathlib.Path) -> bool:
     new_main_body = (
         main.group("body")[: block.start()]
         + f'<div lang="{block.group("lang")}">{inner}</div>'
-        + main.group("body")[block.end():]
+        + main.group("body")[block.end() :]
     )
     path.write_text(
         text[: main.start()]
-        + main.group("open") + new_main_body + main.group("close")
-        + text[main.end():],
+        + main.group("open")
+        + new_main_body
+        + main.group("close")
+        + text[main.end() :],
         encoding="utf-8",
     )
     return True

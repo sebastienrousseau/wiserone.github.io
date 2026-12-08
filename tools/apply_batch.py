@@ -7,18 +7,26 @@ keeps its slot and gets new words, so the archive stays continuous.
 Reports the hit rate against the 9.0 floor and lists anything that fell
 short, so a batch can be corrected rather than silently accepted.
 """
+
 from __future__ import annotations
-import glob, json, pathlib, sys
+
+import glob
+import json
+import pathlib
+import sys
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from rate_quotes import score_one
 from check_quotes import shingles
+from rate_quotes import score_one
 
 FLOOR = 9.0
+
 
 def main() -> int:
     lines = [l.strip() for l in sys.stdin.read().splitlines() if l.strip()]
     if not lines:
-        print("no lines supplied"); return 1
+        print("no lines supplied")
+        return 1
 
     files = [pathlib.Path(f) for f in sorted(glob.glob("_data/quotes/*.json"))]
     data = {f: json.loads(f.read_text()) for f in files}
@@ -44,16 +52,19 @@ def main() -> int:
     for (f, oldq), (new, _) in zip(scored, accepted):
         for q in data[f]["quotes"]:
             if q["date_added"] == oldq["date_added"]:
-                q["quote_text"] = new; n += 1; break
+                q["quote_text"] = new
+                n += 1
+                break
     for f, d in data.items():
         f.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
 
     print(f"  supplied {len(lines)}  accepted {n}  rejected {len(rejected)}")
     if accepted:
-        print(f"  accepted mean {sum(s for _, s in accepted)/len(accepted):.2f}")
+        print(f"  accepted mean {sum(s for _, s in accepted) / len(accepted):.2f}")
     for line, s, why in rejected[:10]:
         print(f"    REJECT {s:>5}  {why[:34]:<34} {line[:44]}")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

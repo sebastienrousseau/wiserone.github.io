@@ -10,6 +10,7 @@ Every internal link and asset reference must therefore be root-relative.
 This also resolves each one against the output tree, so a link to a page
 that was never built fails here rather than in a browser.
 """
+
 from __future__ import annotations
 
 import pathlib

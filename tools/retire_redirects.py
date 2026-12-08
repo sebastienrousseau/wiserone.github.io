@@ -58,8 +58,10 @@ a {{ color: #9cc3ff; }}
 def main() -> int:
     out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "public")
     retired = json.loads((ROOT / "_data" / "retired.json").read_text())["retired"]
-    pillars = {p["slug"]: p["title"] for p in
-               json.loads((ROOT / "_data" / "pillars.json").read_text())["pillars"]}
+    pillars = {
+        p["slug"]: p["title"]
+        for p in json.loads((ROOT / "_data" / "pillars.json").read_text())["pillars"]
+    }
 
     live = {p.parent.name for p in out.glob("q/*/index.html")}
     written, skipped = 0, []
@@ -84,9 +86,14 @@ def main() -> int:
         (out / "q" / f"{slug}.html").write_text(body, encoding="utf-8")
         written += 1
 
-    print(f"retired-slug redirects: {written} written"
-          + (f", {len(skipped)} back in the pool ({', '.join(skipped[:3])})"
-             if skipped else ""))
+    print(
+        f"retired-slug redirects: {written} written"
+        + (
+            f", {len(skipped)} back in the pool ({', '.join(skipped[:3])})"
+            if skipped
+            else ""
+        )
+    )
     return 0
 
 

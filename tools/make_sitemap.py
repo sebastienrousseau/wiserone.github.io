@@ -36,11 +36,11 @@ BASE = SITE["url"].rstrip("/")
 SKIP_NAMES = {"/404/"}
 
 CANONICAL = re.compile(
-    r'<link[^>]+rel=["\']canonical["\'][^>]*href=["\']([^"\']+)["\']',
-    re.I)
+    r'<link[^>]+rel=["\']canonical["\'][^>]*href=["\']([^"\']+)["\']', re.IGNORECASE
+)
 NOINDEX = re.compile(
-    r'<meta[^>]+name=["\']robots["\'][^>]*content=["\'][^"\']*noindex',
-    re.I)
+    r'<meta[^>]+name=["\']robots["\'][^>]*content=["\'][^"\']*noindex', re.IGNORECASE
+)
 
 
 def self_canonical(page: pathlib.Path, loc: str) -> bool:
@@ -103,9 +103,11 @@ def main() -> int:
         encoding="utf-8",
     )
     total = sum(1 for _ in out.rglob("index.html"))
-    print(f"sitemap.xml: {len(unique)} urls "
-          f"({total - len(unique)} non-canonical pages excluded); "
-          "robots.txt written")
+    print(
+        f"sitemap.xml: {len(unique)} urls "
+        f"({total - len(unique)} non-canonical pages excluded); "
+        "robots.txt written"
+    )
     return 0 if unique else 1
 
 

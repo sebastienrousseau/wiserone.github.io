@@ -19,7 +19,7 @@ import pathlib
 import re
 import sys
 
-BTN = re.compile(r'<button id="ssg-search-btn".*?</button>', re.S)
+BTN = re.compile(r'<button id="ssg-search-btn".*?</button>', re.DOTALL)
 TOGGLE = '<button class="theme-toggle"'
 
 
@@ -29,7 +29,7 @@ def relocate(path: pathlib.Path) -> bool:
     if not match or TOGGLE not in text:
         return False
     button = match.group(0)
-    text = text[: match.start()] + text[match.end():]
+    text = text[: match.start()] + text[match.end() :]
     text = text.replace(TOGGLE, button + TOGGLE, 1)
     path.write_text(text, encoding="utf-8")
     return True
