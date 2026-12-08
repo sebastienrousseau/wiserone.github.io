@@ -75,6 +75,12 @@ def for_date(pool: list[dict], date: dt.date) -> dict:
     return pool[date.toordinal() % len(pool)]
 
 
+# A title of 60 characters or fewer shows whole in search results
+# (WEBSITE-STANDARD section 4); the quote is cut to fit beside the name.
+TITLE_MAX = 60
+SUFFIX = " — The Wiser One"
+
+
 def summarise(text: str, limit: int = 155) -> str:
     text = " ".join(text.split())
     if len(text) <= limit:
@@ -119,7 +125,8 @@ def quote_body(
         "name": SITE["title"],
         "short_name": SITE.get("short_name", SITE["title"]),
         "keywords": SITE.get("keywords", ""),
-        "title": title or f"{summarise(quote['quote_text'], 60)} — The Wiser One",
+        "title": title
+        or summarise(quote["quote_text"], TITLE_MAX - len(SUFFIX)) + SUFFIX,
         "description": summarise(quote["quote_text"]),
         "author": quote["author"],
         "language": SITE["language"],
