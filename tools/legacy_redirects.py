@@ -19,6 +19,13 @@ elsewhere; `/q/` goes to the archive, which lists every quote.
 
 These pages are named `*.html` at the root and `q/index.html`, so they
 never declare themselves canonical and the sitemap leaves them out.
+
+The dated pages are also listed in `_redirects`, which Cloudflare
+Workers static assets answers with a real 301 before it looks for a
+file. Without it the host's html_handling sends `/2024_01_01.html` to
+`/2024_01_01` with a 307, and the zone's trailing-slash rule would then
+send that to `/2024_01_01/`, which the host sends back: a loop. The
+stub pages stay as the fallback for any other static host.
 """
 
 from __future__ import annotations
@@ -55,6 +62,7 @@ def main() -> int:
     assign_slugs(pool)
 
     written = 0
+    redirects = []
     for d in legacy_dates():
         name = out / f"{d.strftime('%Y_%m_%d')}.html"
         # A real page at that address would win; none exists today.
@@ -64,14 +72,19 @@ def main() -> int:
         name.write_text(
             page(f"{BASE}/q/{q['slug']}/", d.strftime("%-d %B %Y")), encoding="utf-8"
         )
+        redirects.append(f"/{name.name} /q/{q['slug']}/ 301")
         written += 1
+    (out / "_redirects").write_text("\n".join(redirects) + "\n", encoding="utf-8")
 
     q_index = out / "q" / "index.html"
     if not q_index.exists():
         q_index.parent.mkdir(parents=True, exist_ok=True)
         q_index.write_text(page(f"{BASE}/archive/", "the archive"), encoding="utf-8")
 
-    print(f"legacy redirects: {written} dated /YYYY_MM_DD.html, /q/ → /archive/")
+    print(
+        f"legacy redirects: {written} dated /YYYY_MM_DD.html (also in _redirects), "
+        "/q/ → /archive/"
+    )
     return 0
 
 
