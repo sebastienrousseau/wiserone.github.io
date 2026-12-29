@@ -4,6 +4,9 @@ Domain: wiserone.com · Repository: sebastienrousseau/wiserone.github.io · Work
 Last verified: 2026-12-08
 
 ## 1. Hosting and deploy
+- [x] Workers named by product and type
+  (2026-12-29: `wiserone` is now `wiserone-site` and `wiserone-preview` is now
+  `wiserone-site-preview`; earlier entries use the old names.)
 - [x] wrangler config: preview and env.production, route wiserone.com/*
   (`wrangler.jsonc`; `wrangler@4.168.0 deploy --dry-run` passes for both
   environments, 2026-12-08)

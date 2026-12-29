@@ -57,8 +57,8 @@ whatever day the last push happened.
 
 `.github/workflows/deploy-cloudflare.yml` runs `make build` and deploys
 `public/` with Wrangler: a dry run on pull requests, the
-`wiserone-preview` Worker on workers.dev for `feat/**` pushes, and the
-`wiserone` Worker on the `wiserone.com/*` route from `main` and every
+`wiserone-site-preview` Worker on workers.dev for `feat/**` pushes, and the
+`wiserone-site` Worker on the `wiserone.com/*` route from `main` and every
 day at 00:00 UTC. The build refuses to deploy a tree whose front page
 is not dated today, that has fewer than 60 pages, an empty sitemap or
 search index, or an image loaded from outside cloudcdn.pro
